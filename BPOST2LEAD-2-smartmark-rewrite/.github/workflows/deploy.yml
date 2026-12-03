@@ -1,0 +1,49 @@
+name: Deploy to Firebase (production)
+
+# Every push to main (i.e. every merged PR) goes live: website, rules, indexes and Cloud Functions.
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT (see docs/07-PRODUCTION-SETUP.md, step 9).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Install functions dependencies
+        run: npm ci
+        working-directory: functions
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build website (uses .env.production)
+        run: npm run build
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Deploy hosting, rules, indexes and functions
+        run: npx --yes firebase-tools@latest deploy --project production --non-interactive --force

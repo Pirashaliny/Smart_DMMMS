@@ -1,0 +1,34 @@
+rules_version = '2';
+
+// Post media lives at companies/{cid}/media/{file}. Meta must fetch it over
+// HTTPS, so single files are readable by URL; listing is members-only.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function member(cid) {
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/companies/$(cid)/members/$(request.auth.uid));
+    }
+    function editor(cid) {
+      return member(cid) &&
+        firestore.get(/databases/(default)/documents/companies/$(cid)/members/$(request.auth.uid)).data.role
+          in ['owner', 'admin', 'editor'];
+    }
+
+    match /companies/{cid}/media/{file=**} {
+      allow get: if true;
+      allow list: if member(cid);
+      allow create, update: if editor(cid)
+        && request.resource.size < 100 * 1024 * 1024
+        && (request.resource.contentType.matches('image/(jpeg|png|webp)') || request.resource.contentType.matches('video/(mp4|quicktime)'));
+      allow delete: if editor(cid);
+    }
+
+    match /companies/{cid}/logo/{file=**} {
+      allow get: if true;
+      allow create, update: if editor(cid)
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if editor(cid);
+    }
+  }
+}

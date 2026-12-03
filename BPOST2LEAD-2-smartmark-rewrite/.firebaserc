@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "smartmark-lk",
+    "production": "smartmark-lk"
+  }
+}

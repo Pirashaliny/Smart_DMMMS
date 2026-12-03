@@ -1,0 +1,92 @@
+rules_version = '2';
+
+// Security model: docs/03-ARCHITECTURE.md §3.
+// Access = membership document companies/{cid}/members/{uid} (written only by Cloud Functions).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function memberPath(cid) { return /databases/$(database)/documents/companies/$(cid)/members/$(request.auth.uid); }
+    function isMember(cid) { return signedIn() && exists(memberPath(cid)); }
+    function role(cid) { return get(memberPath(cid)).data.role; }
+    function canEdit(cid) { return isMember(cid) && role(cid) in ['owner', 'admin', 'editor']; }
+    function canAdmin(cid) { return isMember(cid) && role(cid) in ['owner', 'admin']; }
+    function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    // ── Users: own profile only (activeCompanyId is just a UI preference) ──
+    match /users/{uid} {
+      allow read, create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    // ── Membership lookup for "my companies" (collection-group query on uid) ──
+    match /{path=**}/members/{memberUid} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /companies/{cid} {
+      allow read: if isMember(cid);
+      // Created by createCompany(); plan/billing/owner fields are server-only.
+      allow create, delete: if false;
+      allow update: if canAdmin(cid) && onlyChanges([
+        'name', 'industry', 'description', 'products', 'audience', 'city',
+        'languages', 'brandVoice', 'whatsappNumber', 'updatedAt'
+      ]);
+
+      match /members/{uid}       { allow read: if isMember(cid); allow write: if false; }
+      match /channels/{id}       { allow read: if isMember(cid); allow write: if false; }
+      match /usage/{id}          { allow read: if isMember(cid); allow write: if false; }
+      match /aiLogs/{id}         { allow read, write: if false; }
+
+      match /posts/{postId} {
+        allow read: if isMember(cid);
+        // Clients only create and edit drafts; status changes go through schedulePost/cancelPost/retryPost.
+        allow create: if canEdit(cid)
+          && request.resource.data.status == 'draft'
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.keys().hasOnly([
+            'caption', 'hashtags', 'mediaUrls', 'mediaPaths', 'mediaType', 'channelIds',
+            'waLinkEnabled', 'trackingCode', 'status', 'createdBy', 'createdAt', 'updatedAt'
+          ]);
+        allow update: if canEdit(cid)
+          && resource.data.status == 'draft'
+          && onlyChanges(['caption', 'hashtags', 'mediaUrls', 'mediaPaths', 'mediaType', 'channelIds', 'waLinkEnabled', 'updatedAt']);
+        allow delete: if canEdit(cid) && !(resource.data.status in ['scheduled', 'publishing']);
+      }
+
+      match /leads/{phone} {
+        allow read: if isMember(cid);
+        allow create: if false; // created by the WhatsApp webhook
+        allow update: if canEdit(cid) && onlyChanges(['status', 'value', 'name', 'note', 'unread', 'updatedAt'])
+          && request.resource.data.status in ['new', 'contacted', 'won', 'lost']
+          && request.resource.data.value is number && request.resource.data.value >= 0;
+        allow delete: if canAdmin(cid);
+
+        match /messages/{msgId} { allow read: if isMember(cid); allow write: if false; }
+      }
+
+      match /autoReplies/{id} {
+        allow read: if isMember(cid);
+        allow create, update: if canEdit(cid)
+          && request.resource.data.type in ['welcome', 'keyword']
+          && request.resource.data.reply is string && request.resource.data.reply.size() > 0
+          && request.resource.data.reply.size() <= 1000
+          && request.resource.data.keywords is list && request.resource.data.keywords.size() <= 20;
+        allow delete: if canEdit(cid);
+      }
+
+      match /notifications/{id} {
+        allow read: if isMember(cid);
+        allow update: if isMember(cid) && onlyChanges(['read']);
+        allow delete: if isMember(cid);
+        allow create: if false;
+      }
+    }
+
+    // ── Server-only collections ──
+    match /channelSecrets/{id} { allow read, write: if false; }
+    match /jobs/{id}           { allow read, write: if false; }
+    match /oauthSessions/{id}  { allow read, write: if false; }
+    match /waNumbers/{id}      { allow read, write: if false; }
+  }
+}

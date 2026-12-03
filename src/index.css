@@ -1,0 +1,202 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { font-family: 'Plus Jakarta Sans', 'Noto Sans Tamil', 'Noto Sans Sinhala', system-ui, -apple-system, sans-serif; }
+  body { @apply bg-gray-50 text-gray-900 antialiased; }
+}
+
+@layer components {
+  .btn-primary { @apply inline-flex items-center justify-center bg-primary-600 hover:bg-primary-700 text-white font-medium text-sm py-2 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-secondary { @apply inline-flex items-center justify-center bg-white hover:bg-gray-50 text-gray-700 font-medium text-sm py-2 px-4 rounded-lg border border-gray-300 transition-colors disabled:opacity-50; }
+  .input-field { @apply block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm placeholder-gray-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:bg-gray-50; }
+  .card { @apply bg-white rounded-xl shadow-sm border border-gray-200 p-6; }
+  .badge-success { @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800; }
+  .badge-warning { @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800; }
+  .badge-error { @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800; }
+  .badge-info { @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800; }
+  .badge-gray { @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700; }
+}
+
+/* ============ Design Tokens ============ */
+@layer base {
+  :root {
+    --navy: #0c1024;
+    --blue: #2864f5;
+    --purple: #9b16f4;
+    --ink: #10172d;
+    --muted: #65718c;
+
+    /* Animation easings — strong custom curves per Emil Kowalski's philosophy */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
+
+/* ============ Animation Keyframes ============ */
+@layer utilities {
+  @keyframes fade-in-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes button-press {
+    to {
+      transform: scale(0.97);
+    }
+  }
+
+  @keyframes input-focus {
+    from {
+      box-shadow: none;
+    }
+    to {
+      box-shadow: 0 0 0 4px rgba(40, 100, 245, 0.15);
+    }
+  }
+
+  .animate-fade-in-up {
+    animation: fade-in-up 500ms var(--ease-out) forwards;
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  .animate-fade-in-up:nth-child(1) { animation-delay: 0ms; }
+  .animate-fade-in-up:nth-child(2) { animation-delay: 80ms; }
+  .animate-fade-in-up:nth-child(3) { animation-delay: 160ms; }
+  .animate-fade-in-up:nth-child(4) { animation-delay: 240ms; }
+}
+
+/* ============ Auth Button Styles ============ */
+.btn-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 53px;
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 13px;
+  background: linear-gradient(to right, rgba(40, 100, 245, 0.82), rgba(166, 0, 244, 0.82));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: white;
+  font-weight: 700;
+  font-size: 17px;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+  box-shadow: 0 8px 24px rgba(82, 58, 230, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.btn-login:active {
+  transform: scale(0.97);
+}
+
+.btn-login:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 25px;
+  background: rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #17203a;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 200ms ease-out;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 6px 20px rgba(15, 23, 42, 0.12);
+}
+
+.btn-google:hover {
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(255, 255, 255, 0.8);
+}
+
+.glass-field {
+  background: rgba(255, 255, 255, 0.45) !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-color: rgba(255, 255, 255, 0.6) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+}
+
+.glass-field:focus {
+  background: rgba(255, 255, 255, 0.6) !important;
+}
+
+.btn-google:active {
+  transform: scale(0.97);
+}
+
+/* ============ Input with Icon ============ */
+.input-with-icon {
+  padding-left: 48px;
+  padding-right: 16px;
+}
+
+/* ============ Reduced Motion ============ */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in-up {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .btn-login,
+  .btn-google {
+    transition: none;
+  }
+
+  .btn-login:active,
+  .btn-google:active {
+    transform: none;
+  }
+}
+
+/* ============ Touch Device Hover Gating ============ */
+@media (hover: hover) and (pointer: fine) {
+  .btn-google:hover {
+    background: #f8fafc;
+  }
+}
+
+/* ============ Auth Animations (entrance only, no mouse-move) ============ */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fade-in 600ms var(--ease-out) forwards;
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.text-gradient {
+  background: linear-gradient(90deg, #328cff, #d946ef);
+  background-clip: text;
+  color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in { animation: none; opacity: 1; transform: none; }
+  .btn-login { transition: none; }
+  .btn-login:active { transform: none; }
+}

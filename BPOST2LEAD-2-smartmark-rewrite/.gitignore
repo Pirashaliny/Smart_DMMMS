@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.timestamp-*.mjs
+
+# Secrets and machine-local settings: never commit
+.env
+.env.*
+!.env.example
+!.env.production
+functions/.secret.local
+serviceAccountKey.json
+**/serviceAccountKey.json
+*-firebase-adminsdk-*.json
+# (.env.production and functions/.env.<projectId> ARE committed: they hold no secrets)
+
+# Firebase
+.firebase/
+*-debug.log
+
+# Editors / OS / tools
+.vscode/
+.idea/
+.claude/
+*.swp
+.DS_Store
+Thumbs.db
